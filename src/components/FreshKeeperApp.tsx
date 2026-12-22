@@ -441,8 +441,77 @@ export function FreshKeeperApp({
           </div>
         )}
 
+        {/* ==================== STICKY TOP NAV BAR ==================== */}
+        <nav className="sticky top-0 z-40 bg-[#faf7f2]/95 backdrop-blur-md border-b border-[rgba(120,92,68,0.1)] px-3 py-2.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1 flex-1">
+              <button
+                type="button"
+                onClick={() => setTab("home")}
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                  tab === "home"
+                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                    : "text-[#6f645b] hover:bg-white/70"
+                }`}
+              >
+                <Home className="w-3.5 h-3.5 shrink-0" />
+                <span>首页</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab("fridge")}
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                  tab === "fridge"
+                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                    : "text-[#6f645b] hover:bg-white/70"
+                }`}
+              >
+                <Refrigerator className="w-3.5 h-3.5 shrink-0" />
+                <span>冰箱</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab("recipes")}
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                  tab === "recipes"
+                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                    : "text-[#6f645b] hover:bg-white/70"
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>菜谱</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab("me")}
+                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                  tab === "me"
+                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                    : "text-[#6f645b] hover:bg-white/70"
+                }`}
+              >
+                <User className="w-3.5 h-3.5 shrink-0" />
+                <span>我的</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c96a3b] hover:bg-[#b2582c] text-white text-xs font-medium shadow-[0_4px_12px_rgba(201,106,59,0.3)] transition active:scale-95"
+              aria-label="拍小票或食材"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>拍照</span>
+            </button>
+          </div>
+        </nav>
+
         {/* Scrollable Content */}
-        <main className="flex-1 px-5 pt-6 pb-28 space-y-5">
+        <main className="flex-1 px-5 pt-4 pb-24 space-y-5">
           {/* ==================== TAB 1: HOME ==================== */}
           {tab === "home" && (
             <div className="space-y-5 animate-card-enter">
@@ -1478,70 +1547,6 @@ export function FreshKeeperApp({
             </div>
           )}
         </main>
-
-        {/* ==================== BOTTOM 5-SLOT NAV BAR ==================== */}
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-[rgba(120,92,68,0.1)] px-3 pt-2 pb-3 z-40">
-          <div className="grid grid-cols-5 items-end">
-            <button
-              type="button"
-              onClick={() => setTab("home")}
-              className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
-                tab === "home" ? "text-[#c96a3b]" : "text-[#9e9388]"
-              }`}
-            >
-              <Home className="w-5 h-5" />
-              首页
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTab("fridge")}
-              className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
-                tab === "fridge" ? "text-[#c96a3b]" : "text-[#9e9388]"
-              }`}
-            >
-              <Refrigerator className="w-5 h-5" />
-              冰箱
-            </button>
-
-            {/* Center Floating Primary Action Button */}
-            <div className="flex justify-center -mt-7">
-              <button
-                type="button"
-                onClick={() => setScanOpen(true)}
-                className="w-14 h-14 rounded-full bg-[#c96a3b] hover:bg-[#b2582c] text-white shadow-[0_8px_22px_rgba(201,106,59,0.42)] ring-4 ring-[#faf7f2] flex flex-col items-center justify-center transition active:scale-95"
-                aria-label="拍小票或食材"
-              >
-                <Camera className="w-5 h-5" />
-                <span className="text-[10px] font-medium leading-none mt-0.5">
-                  拍照录
-                </span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setTab("recipes")}
-              className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
-                tab === "recipes" ? "text-[#c96a3b]" : "text-[#9e9388]"
-              }`}
-            >
-              <BookOpen className="w-5 h-5" />
-              菜谱
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTab("me")}
-              className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
-                tab === "me" ? "text-[#c96a3b]" : "text-[#9e9388]"
-              }`}
-            >
-              <User className="w-5 h-5" />
-              我的
-            </button>
-          </div>
-        </nav>
 
         {/* Modals */}
         <ReceiptScanModal
