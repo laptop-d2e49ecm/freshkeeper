@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// C-01: 用户（个人记录归属主体，对齐 M-07 不虚构未确认资料字段）
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  inventoryRecords   InventoryRecord[]
+  consumptionRecords ConsumptionRecord[]
+  reminderSetting    ReminderSetting?
+  recipeSuggestions  RecipeSuggestion[]
+  savedRecipes       SavedRecipe[]
+
+  @@map("users")
+}
+
+// C-02: 库存记录（严格二元状态 IN_STOCK | DEPLETED，无 DELETED 状态，对齐 DC-08 / D-06）
+model InventoryRecord {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  name              String
+  purchasedQty      Float    @map("purchased_qty")
+  unit              String
+  purchaseDate      String   @map("purchase_date") // YYYY-MM-DD
+  remainingQty      Float    @map("remaining_qty")
+  status            String   @default("IN_STOCK") // IN_STOCK | DEPLETED
+  expiryDate        String?  @map("expiry_date") // YYYY-MM-DD
+  expirySource      String?  @map("expiry_source") // DIRECT_INPUT | SHELF_LIFE_CALC
+  shelfLifeDays     Int?     @map("shelf_life_days")
+  isExpiryConfirmed Boolean? @map("is_expiry_confirmed")
+  purchasePrice     Float?   @map("purchase_price")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consumptionRecords ConsumptionRecord[]
+
+  @@index([userId, status, expiryDate], map: "idx_inventory_user_status_expiry")
+  @@map("inventory_records")
+}
+
+// C-03: 提醒设置（单用户至多 1 条，1 : 0..1，对齐 DC-06 / A-03）
+model ReminderSetting {
+  id          String   @id @default(cuid())
+  userId      String   @unique @map("user_id")
+  advanceDays Int      @map("advance_days")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reminder_settings")
+}
+
+// C-06: 消耗记录（独立保留食材名称与单位快照；删除库存记录时置空外键，零丢失，对齐 DC-09 / D-06）
+model ConsumptionRecord {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  inventoryRecordId String?  @map("inventory_record_id")
+  ingredientName    String   @map("ingredient_name")
+  consumedQty       Float    @map("consumed_qty")
+  unit              String
+  consumedDate      String   @map("consumed_date") // YYYY-MM-DD
+  reason            String   // COOKING | DIRECT_EAT | GIFT | DISCARD
+  estimatedCost     Float?   @map("estimated_cost")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inventoryRecord InventoryRecord? @relation(fields: [inventoryRecordId], references: [id], onDelete: SetNull)
+
+  @@index([userId, consumedDate], map: "idx_consumption_user_date")
+  @@index([inventoryRecordId], map: "idx_consumption_inventory_id")
+  @@map("consumption_records")
+}
+
+// C-04: 菜谱建议（对齐 M-05 / M-06：不存采纳状态、不臆造扩展字段）
+model RecipeSuggestion {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  fetchedDate String   @map("fetched_date") // YYYY-MM-DD
+  description String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredients SuggestionIngredient[]
+
+  @@index([userId, createdAt], map: "idx_suggestion_user_created")
+  @@map("recipe_suggestions")
+}
+
+// C-05: 建议食材项
+model SuggestionIngredient {
+  id                   String  @id @default(cuid())
+  suggestionId         String  @map("suggestion_id")
+  name                 String
+  requiredQty          Float   @map("required_qty")
+  unit                 String
+  needsSupplement      Boolean @map("needs_supplement")
+  isPriorityNearExpiry Boolean @default(false) @map("is_priority_near_expiry")
+
+  suggestion RecipeSuggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+
+  @@index([suggestionId], map: "idx_suggestion_ing_suggestion_id")
+  @@map("suggestion_ingredients")
+}
+
+// v2.1: 私房视频菜谱（支持粘贴抖音/小红书分享链接，与冰箱在库食材实时匹配）
+model SavedRecipe {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  title           String
+  sourceUrl       String   @map("source_url")
+  platform        String   @default("OTHER") // DOUYIN | XIAOHONGSHU | OTHER
+  coverImage      String?  @map("cover_image")
+  cookMinutes     Int?     @map("cook_minutes")
+  difficulty      String?
+  ingredientsJson String   @map("ingredients_json") // JSON string array of ingredient names
+  stepsJson       String?  @map("steps_json")       // JSON string array of cooking steps
+  note            String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt], map: "idx_saved_recipe_user_created")
+  @@map("saved_recipes")
+}

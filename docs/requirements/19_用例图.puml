@@ -1,0 +1,46 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "独居食材管理者" as U
+
+rectangle "鲜食管家（FreshKeeper）v1.0 业务范围" {
+  usecase "UC-U-01\n记录购入食材" as UC01
+  usecase "UC-U-02\n查看当前在库食材" as UC02
+  usecase "UC-U-03\n查看库存概览" as UC03
+  usecase "UC-U-04\n修正库存记录" as UC04
+  usecase "UC-U-05\n删除库存记录" as UC05
+  usecase "UC-U-06\n查看需要优先处理的食材" as UC06
+  usecase "UC-U-07\n设定提前提醒天数" as UC07
+  usecase "UC-U-08\n获取并判断菜谱建议" as UC08
+  usecase "UC-U-09\n记录食材消耗" as UC09
+  usecase "UC-U-10\n回看已记录的消耗" as UC10
+  usecase "UC-U-11\n进入本人食材记录" as UC11
+}
+
+U --> UC01
+U --> UC02
+U --> UC03
+U --> UC04
+U --> UC05
+U --> UC06
+U --> UC07
+U --> UC08
+U --> UC09
+U --> UC10
+U --> UC11
+
+legend right
+  图注：矩形内为用例，矩形外为参与者。
+  本版本只有 1 个人参与者，无外部系统参与者。
+  不画 include/extend：UC-U-11 是前置条件，
+  不是每个用例必然执行的子流程；其余可选步骤
+  写在用例内部，不另起用例。
+endlegend
+
+note bottom of UC11
+  支撑用例：只描述「进入后只见本人记录」的结果，
+  不展开登录方式、认证机制或技术实现。
+end note
+@enduml

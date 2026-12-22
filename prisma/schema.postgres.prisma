@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  inventoryRecords   InventoryRecord[]
+  consumptionRecords ConsumptionRecord[]
+  reminderSetting    ReminderSetting?
+  recipeSuggestions  RecipeSuggestion[]
+  savedRecipes       SavedRecipe[]
+
+  @@map("users")
+}
+
+model InventoryRecord {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  name              String
+  purchasedQty      Float    @map("purchased_qty")
+  unit              String
+  purchaseDate      String   @map("purchase_date")
+  remainingQty      Float    @map("remaining_qty")
+  status            String   @default("IN_STOCK")
+  expiryDate        String?  @map("expiry_date")
+  expirySource      String?  @map("expiry_source")
+  shelfLifeDays     Int?     @map("shelf_life_days")
+  isExpiryConfirmed Boolean? @map("is_expiry_confirmed")
+  purchasePrice     Float?   @map("purchase_price")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consumptionRecords ConsumptionRecord[]
+
+  @@index([userId, status, expiryDate], map: "idx_inventory_user_status_expiry")
+  @@map("inventory_records")
+}
+
+model ReminderSetting {
+  id          String   @id @default(cuid())
+  userId      String   @unique @map("user_id")
+  advanceDays Int      @map("advance_days")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reminder_settings")
+}
+
+model ConsumptionRecord {
+  id                String   @id @default(cuid())
+  userId            String   @map("user_id")
+  inventoryRecordId String?  @map("inventory_record_id")
+  ingredientName    String   @map("ingredient_name")
+  consumedQty       Float    @map("consumed_qty")
+  unit              String
+  consumedDate      String   @map("consumed_date")
+  reason            String
+  estimatedCost     Float?   @map("estimated_cost")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inventoryRecord InventoryRecord? @relation(fields: [inventoryRecordId], references: [id], onDelete: SetNull)
+
+  @@index([userId, consumedDate], map: "idx_consumption_user_date")
+  @@index([inventoryRecordId], map: "idx_consumption_inventory_id")
+  @@map("consumption_records")
+}
+
+model RecipeSuggestion {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  fetchedDate String   @map("fetched_date")
+  description String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ingredients SuggestionIngredient[]
+
+  @@index([userId, createdAt], map: "idx_suggestion_user_created")
+  @@map("recipe_suggestions")
+}
+
+model SuggestionIngredient {
+  id                   String  @id @default(cuid())
+  suggestionId         String  @map("suggestion_id")
+  name                 String
+  requiredQty          Float   @map("required_qty")
+  unit                 String
+  needsSupplement      Boolean @map("needs_supplement")
+  isPriorityNearExpiry Boolean @default(false) @map("is_priority_near_expiry")
+
+  suggestion RecipeSuggestion @relation(fields: [suggestionId], references: [id], onDelete: Cascade)
+
+  @@index([suggestionId], map: "idx_suggestion_ing_suggestion_id")
+  @@map("suggestion_ingredients")
+}
+
+model SavedRecipe {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  title           String
+  sourceUrl       String   @map("source_url")
+  platform        String   @default("OTHER")
+  coverImage      String?  @map("cover_image")
+  cookMinutes     Int?     @map("cook_minutes")
+  difficulty      String?
+  ingredientsJson String   @map("ingredients_json")
+  stepsJson       String?  @map("steps_json")
+  note            String?
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt], map: "idx_saved_recipe_user_created")
+  @@map("saved_recipes")
+}

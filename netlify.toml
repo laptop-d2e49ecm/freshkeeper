@@ -1,0 +1,6 @@
+[build]
+  command = "pnpm run build:cloud"
+  publish = ".next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

@@ -1,0 +1,70 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+class "用户\nUser" as User
+
+class "库存记录\nInventoryRecord" as InventoryRecord {
+  食材名称 : String
+  购入数量 : Decimal
+  单位 : String
+  购买日期 : Date
+  剩余数量 : Decimal
+  记录状态 : 在库 / 已用完
+  到期日期 : Date [0..1]
+  期限来源 : 用户直接填写 / 保质期换算 [0..1]
+  保质期天数 : Integer [0..1]
+  是否经用户确认 : Boolean [0..1]
+}
+
+class "提醒设置\nReminderSetting" as ReminderSetting {
+  提前提醒天数 : Integer
+}
+
+class "菜谱建议\nRecipeSuggestion" as RecipeSuggestion {
+  获取日期 : Date
+  建议说明 : String
+}
+
+class "建议食材项\nSuggestionIngredient" as SuggestionIngredient {
+  食材名称 : String
+  所需数量 : Decimal
+  单位 : String
+  是否需补充 : Boolean（派生）
+}
+
+class "消耗记录\nConsumptionRecord" as ConsumptionRecord {
+  食材名称 : String
+  消耗数量 : Decimal
+  单位 : String
+  消耗日期 : Date
+  消耗情形 : 烹饪取用 / 直接食用 / 赠送 / 丢弃
+}
+
+User "1" -- "0..*" InventoryRecord : 拥有
+User "1" -- "0..*" ConsumptionRecord : 拥有
+User "1" -- "0..1" ReminderSetting : 设定
+InventoryRecord "1" -- "0..*" ConsumptionRecord : 产生（业务来源）
+User "1" -- "0..*" RecipeSuggestion : 获取
+RecipeSuggestion "1" -- "1..*" SuggestionIngredient : 包含
+SuggestionIngredient "0..*" -- "0..*" InventoryRecord : 对应现有食材（可跨批次）
+
+note right of SuggestionIngredient
+  一条建议食材项可对应同种食材的
+  多条库存记录（不同购买批次），
+  也可对应 0 条（需要补充）。
+end note
+
+note right of User
+  记录归属主体。
+  当前没有已定义的业务属性，
+  不因无属性删除。
+end note
+
+note bottom of ConsumptionRecord
+  食材名称、消耗数量、单位、日期、情形独立保留；
+  删除库存记录不删除消耗记录；
+  来源关联的存续方式不在本模型决定。
+end note
+@enduml

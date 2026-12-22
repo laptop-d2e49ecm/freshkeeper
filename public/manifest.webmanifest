@@ -1,0 +1,18 @@
+{
+  "name": "鲜食管家 · FreshKeeper",
+  "short_name": "鲜食管家",
+  "description": "面向独居用户的轻量级个人家庭食材台账与使用决策助手",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F8F6",
+  "theme_color": "#8FC6AE",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

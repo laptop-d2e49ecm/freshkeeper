@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  /* FreshKeeper v2.1 — Solo Warm Editorial 独居暖光极简风 */
+  --paper: #faf7f2;
+  --paper-canvas: #f2ece3;
+  --paper-elevated: #ffffff;
+  --paper-muted: #f3ede4;
+  --ink: #2b2520;
+  --ink-soft: #6f645b;
+  --ink-faint: #9e9388;
+  --hairline: rgba(120, 92, 68, 0.11);
+
+  /* 独居厨房辨识度双主色：暖陶土橙 + 橄榄深绿 */
+  --terracotta: #c96a3b;
+  --terracotta-hover: #b2582c;
+  --terracotta-soft: #fbf0e8;
+  --olive: #4f6f52;
+  --olive-hover: #3f5c42;
+  --olive-soft: #eef4ec;
+
+  /* 兼容旧组件变量映射 */
+  --moss: #4f6f52;
+  --moss-hover: #3f5c42;
+  --moss-soft: #eef4ec;
+  --mint: #89a88b;
+  --sticky-soft: #fff4df;
+  --sticky-text: #8c4b14;
+  --danger: #c24130;
+}
+
+html,
+body {
+  background-color: var(--paper-canvas);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-editorial {
+  font-family: Georgia, "Noto Serif SC", "Songti SC", "SimSun", serif;
+}
+
+.font-mono-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.kitchen-wall {
+  background-color: var(--paper-canvas);
+}
+
+.fk-card {
+  background-color: var(--paper-elevated);
+  border: 1px solid var(--hairline);
+  box-shadow: 0 4px 20px rgba(74, 53, 37, 0.035);
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-enter {
+  animation: cardEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modalRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-rise {
+  animation: modalRise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
