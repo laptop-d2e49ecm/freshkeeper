@@ -7,6 +7,7 @@
     "build": "prisma generate && next build",
     "build:cloud": "prisma generate --schema=prisma/schema.postgres.prisma && next build",
     "start": "next start -p 3002",
+    "start:cloud": "next start -H 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "prisma migrate deploy",
