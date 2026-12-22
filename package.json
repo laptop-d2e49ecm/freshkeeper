@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3002",
     "build": "prisma generate && next build",
-    "build:cloud": "prisma generate --schema=prisma/schema.postgres.prisma && prisma db push --schema=prisma/schema.postgres.prisma --accept-data-loss && next build",
+    "build:cloud": "prisma generate --schema=prisma/schema.postgres.prisma && next build",
     "start": "next start -p 3002",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
