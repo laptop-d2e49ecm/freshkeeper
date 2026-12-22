@@ -1,3 +1,12 @@
+---
+title: FreshKeeper 鲜食管家
+emoji: 🥗
+colorFrom: yellow
+colorTo: green
+sdk: docker
+app_port: 7860
+---
+
 # 鲜食管家（FreshKeeper）
 
 面向独居用户的轻量级个人家庭食材台账与使用决策助手（Mobile-First PWA）。  

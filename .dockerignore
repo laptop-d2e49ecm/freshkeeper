@@ -1,0 +1,10 @@
+node_modules
+.next
+.data
+.env
+.env.*
+.git
+.codeartsdoer
+docs/requirements/_work
+*.db
+*.db-journal
