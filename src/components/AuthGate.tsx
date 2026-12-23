@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ArrowRight, Sparkles } from "lucide-react";
 import type { AuthUserDTO } from "./types";
+import { apiFetch, setAuthToken } from "@/lib/api-client";
+import { PrivacyPolicyModal } from "./PrivacyPolicyModal";
 
 interface AuthGateProps {
   onSuccess: (user: AuthUserDTO) => void;
@@ -14,6 +16,7 @@ export function AuthGate({ onSuccess }: AuthGateProps) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -32,7 +35,7 @@ export function AuthGate({ onSuccess }: AuthGateProps) {
     try {
       const endpoint =
         mode === "login" ? "/api/auth/login" : "/api/auth/register";
-      const resp = await fetch(endpoint, {
+      const resp = await apiFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -45,6 +48,7 @@ export function AuthGate({ onSuccess }: AuthGateProps) {
         setError(data?.error?.message ?? "登录失败，请检查账号和密码");
         return;
       }
+      setAuthToken(data.token);
       onSuccess(data.user);
     } catch {
       setError("网络连接异常，请稍后重试");
@@ -210,9 +214,20 @@ export function AuthGate({ onSuccess }: AuthGateProps) {
           </section>
         </div>
 
-        <footer className="text-center text-[11px] text-[#9e9388] pt-8">
-          FreshKeeper · 专为独居生活打造的极简食材台账
+        <footer className="text-center text-[11px] text-[#9e9388] pt-8 space-y-1.5">
+          <div>FreshKeeper · 专为独居生活打造的极简食材台账</div>
+          <button
+            type="button"
+            onClick={() => setPrivacyOpen(true)}
+            className="underline underline-offset-2 text-[#6f645b] hover:text-[#c96a3b]"
+          >
+            隐私政策与服务说明
+          </button>
         </footer>
+        <PrivacyPolicyModal
+          open={privacyOpen}
+          onClose={() => setPrivacyOpen(false)}
+        />
       </div>
     </div>
   );

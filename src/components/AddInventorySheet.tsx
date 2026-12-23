@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { X, CalendarCheck2, AlertCircle, Camera } from "lucide-react";
+import { apiFetch } from "@/lib/api-client";
 
 const COMMON_UNITS = ["个", "把", "盒", "袋", "根", "克", "斤", "瓶"];
 
@@ -126,7 +127,7 @@ export function AddInventorySheet({
         }
       }
 
-      const resp = await fetch("/api/inventory", {
+      const resp = await apiFetch("/api/inventory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

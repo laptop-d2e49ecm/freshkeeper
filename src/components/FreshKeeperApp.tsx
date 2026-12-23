@@ -25,6 +25,9 @@ import {
   SlidersHorizontal,
   History,
   X,
+  ShieldCheck,
+  WifiOff,
+  UserX,
 } from "lucide-react";
 import type {
   AuthUserDTO,
@@ -41,7 +44,9 @@ import { ConsumeModal } from "./ConsumeModal";
 import { EditInventoryModal } from "./EditInventoryModal";
 import { ImportRecipeModal } from "./ImportRecipeModal";
 import { ReceiptScanModal } from "./ReceiptScanModal";
+import { PrivacyPolicyModal } from "./PrivacyPolicyModal";
 import { extractDishTitle, pickDishVisual } from "@/lib/recipe/dish-visuals";
+import { apiFetch, clearAuthToken, isNativeApp } from "@/lib/api-client";
 
 type ActiveTab = "home" | "fridge" | "recipes" | "me";
 
@@ -165,6 +170,9 @@ export function FreshKeeperApp({
   initialUser: AuthUserDTO | null;
 }) {
   const [user, setUser] = useState<AuthUserDTO | null>(initialUser);
+  const [authChecking, setAuthChecking] = useState(initialUser === null);
+  const [isOffline, setIsOffline] = useState(false);
+  const [nativeMode, setNativeMode] = useState(false);
   const [tab, setTab] = useState<ActiveTab>("home");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -207,10 +215,50 @@ export function FreshKeeperApp({
   const [historyEmptyMsg, setHistoryEmptyMsg] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
-  // Settings
+  // Settings & Compliance
   const [advanceInput, setAdvanceInput] = useState("3");
   const [savingSetting, setSavingSetting] = useState(false);
   const [logoutConfirm, setLogoutConfirm] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [deleteAccountPassword, setDeleteAccountPassword] = useState("");
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  useEffect(() => {
+    setNativeMode(isNativeApp());
+    setIsOffline(typeof navigator !== "undefined" ? !navigator.onLine : false);
+    const onOffline = () => setIsOffline(true);
+    const onOnline = () => setIsOffline(false);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initialUser !== null) return;
+    let active = true;
+    apiFetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (data?.user) {
+          setUser(data.user);
+        }
+      })
+      .catch(() => {
+        // 离线或未登录
+      })
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialUser]);
 
   const { greeting, dateLabel } = useMemo(() => getGreetingAndDate(), []);
 
@@ -227,9 +275,9 @@ export function FreshKeeperApp({
     setHomeError(null);
     try {
       const [ovResp, listResp, ledgerResp] = await Promise.all([
-        fetch("/api/overview", { cache: "no-store" }),
-        fetch(`/api/inventory?view=${fridgeView}`, { cache: "no-store" }),
-        fetch("/api/ledger", { cache: "no-store" }),
+        apiFetch("/api/overview", { cache: "no-store" }),
+        apiFetch(`/api/inventory?view=${fridgeView}`, { cache: "no-store" }),
+        apiFetch("/api/ledger", { cache: "no-store" }),
       ]);
       if (ovResp.status === 401 || listResp.status === 401) {
         setUser(null);
@@ -261,7 +309,7 @@ export function FreshKeeperApp({
     if (!user) return;
     setSavedLoading(true);
     try {
-      const resp = await fetch("/api/saved-recipes", { cache: "no-store" });
+      const resp = await apiFetch("/api/saved-recipes", { cache: "no-store" });
       if (resp.status === 401) {
         setUser(null);
         return;
@@ -288,7 +336,7 @@ export function FreshKeeperApp({
       } else if (rangePreset === "custom") {
         query = `?startDate=${customStart}&endDate=${customEnd}`;
       }
-      const resp = await fetch(`/api/consumptions${query}`, { cache: "no-store" });
+      const resp = await apiFetch(`/api/consumptions${query}`, { cache: "no-store" });
       if (resp.status === 401) {
         setUser(null);
         return;
@@ -313,7 +361,7 @@ export function FreshKeeperApp({
     setRecipeError(null);
     setHasRequestedRecipes(true);
     try {
-      const resp = await fetch("/api/recipes/suggest", { method: "POST" });
+      const resp = await apiFetch("/api/recipes/suggest", { method: "POST" });
       if (resp.status === 401) {
         setUser(null);
         return;
@@ -350,7 +398,7 @@ export function FreshKeeperApp({
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const resp = await fetch(`/api/inventory/${deleteTarget.id}`, {
+      const resp = await apiFetch(`/api/inventory/${deleteTarget.id}`, {
         method: "DELETE",
       });
       const data = await resp.json();
@@ -368,7 +416,7 @@ export function FreshKeeperApp({
   }
 
   async function handleDeleteSavedRecipe(id: string) {
-    const resp = await fetch(`/api/saved-recipes/${id}`, { method: "DELETE" });
+    const resp = await apiFetch(`/api/saved-recipes/${id}`, { method: "DELETE" });
     if (resp.ok) {
       showToast("已移除该私房菜谱");
       loadSavedRecipes();
@@ -386,7 +434,7 @@ export function FreshKeeperApp({
     }
     setSavingSetting(true);
     try {
-      const resp = await fetch("/api/reminder-setting", {
+      const resp = await apiFetch("/api/reminder-setting", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ advanceDays: days }),
@@ -405,12 +453,61 @@ export function FreshKeeperApp({
   }
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore offline logout errors
+    }
+    clearAuthToken();
     setUser(null);
     setLogoutConfirm(false);
     setRecipes([]);
     setSavedRecipes([]);
     setHasRequestedRecipes(false);
+  }
+
+  async function handleDeleteAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setDeleteAccountError(null);
+    if (!deleteAccountPassword) {
+      setDeleteAccountError("请输入当前账号密码以确认注销");
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      const resp = await apiFetch("/api/auth/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: deleteAccountPassword }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        setDeleteAccountError(data?.error?.message ?? "注销失败，请检查密码");
+        return;
+      }
+      clearAuthToken();
+      setDeleteAccountOpen(false);
+      setDeleteAccountPassword("");
+      setUser(null);
+      setRecipes([]);
+      setSavedRecipes([]);
+      setHasRequestedRecipes(false);
+    } catch {
+      setDeleteAccountError("网络连接异常，请稍后重试");
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-[#faf7f2] flex flex-col items-center justify-center gap-3">
+        <div className="text-[26px] font-bold tracking-tight text-[#c96a3b]">
+          鲜食管家
+        </div>
+        <p className="text-xs text-[#9e9388]">正在进入你的独居小厨房...</p>
+      </div>
+    );
   }
 
   if (!user) {
@@ -441,74 +538,84 @@ export function FreshKeeperApp({
           </div>
         )}
 
-        {/* ==================== STICKY TOP NAV BAR ==================== */}
-        <nav className="sticky top-0 z-40 bg-[#faf7f2]/95 backdrop-blur-md border-b border-[rgba(120,92,68,0.1)] px-3 py-2.5">
-          <div className="flex items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1 flex-1">
-              <button
-                type="button"
-                onClick={() => setTab("home")}
-                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
-                  tab === "home"
-                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
-                    : "text-[#6f645b] hover:bg-white/70"
-                }`}
-              >
-                <Home className="w-3.5 h-3.5 shrink-0" />
-                <span>首页</span>
-              </button>
+        {/* Offline Banner (FR-08-03) */}
+        {isOffline && (
+          <div className="bg-[#fbf0e8] border-b border-[#c96a3b]/20 px-4 py-2 text-xs text-[#c96a3b] flex items-center justify-center gap-1.5">
+            <WifiOff className="w-3.5 h-3.5 shrink-0" />
+            当前网络已断开，恢复连接后可继续同步数据
+          </div>
+        )}
+
+        {/* ==================== STICKY TOP NAV BAR (WEB MODE) ==================== */}
+        {!nativeMode && (
+          <nav className="sticky top-0 z-40 bg-[#faf7f2]/95 backdrop-blur-md border-b border-[rgba(120,92,68,0.1)] px-3 py-2.5">
+            <div className="flex items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setTab("home")}
+                  className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                    tab === "home"
+                      ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                      : "text-[#6f645b] hover:bg-white/70"
+                  }`}
+                >
+                  <Home className="w-3.5 h-3.5 shrink-0" />
+                  <span>首页</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("fridge")}
+                  className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                    tab === "fridge"
+                      ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                      : "text-[#6f645b] hover:bg-white/70"
+                  }`}
+                >
+                  <Refrigerator className="w-3.5 h-3.5 shrink-0" />
+                  <span>冰箱</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("recipes")}
+                  className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                    tab === "recipes"
+                      ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                      : "text-[#6f645b] hover:bg-white/70"
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>菜谱</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("me")}
+                  className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
+                    tab === "me"
+                      ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
+                      : "text-[#6f645b] hover:bg-white/70"
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5 shrink-0" />
+                  <span>我的</span>
+                </button>
+              </div>
 
               <button
                 type="button"
-                onClick={() => setTab("fridge")}
-                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
-                  tab === "fridge"
-                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
-                    : "text-[#6f645b] hover:bg-white/70"
-                }`}
+                onClick={() => setScanOpen(true)}
+                className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c96a3b] hover:bg-[#b2582c] text-white text-xs font-medium shadow-[0_4px_12px_rgba(201,106,59,0.3)] transition active:scale-95"
+                aria-label="拍小票或食材"
               >
-                <Refrigerator className="w-3.5 h-3.5 shrink-0" />
-                <span>冰箱</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTab("recipes")}
-                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
-                  tab === "recipes"
-                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
-                    : "text-[#6f645b] hover:bg-white/70"
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                <span>菜谱</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTab("me")}
-                className={`flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-full text-xs font-medium transition ${
-                  tab === "me"
-                    ? "bg-[#2b2520] text-[#faf7f2] shadow-sm"
-                    : "text-[#6f645b] hover:bg-white/70"
-                }`}
-              >
-                <User className="w-3.5 h-3.5 shrink-0" />
-                <span>我的</span>
+                <Camera className="w-3.5 h-3.5" />
+                <span>拍照</span>
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setScanOpen(true)}
-              className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#c96a3b] hover:bg-[#b2582c] text-white text-xs font-medium shadow-[0_4px_12px_rgba(201,106,59,0.3)] transition active:scale-95"
-              aria-label="拍小票或食材"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>拍照</span>
-            </button>
-          </div>
-        </nav>
+          </nav>
+        )}
 
         {/* Scrollable Content */}
         <main className="flex-1 px-5 pt-4 pb-24 space-y-5">
@@ -1535,11 +1642,41 @@ export function FreshKeeperApp({
                 )}
               </section>
 
+              {/* Privacy & Account Compliance (App Store Guideline 5.1.1(v)) */}
+              <section className="fk-card rounded-3xl divide-y divide-[rgba(120,92,68,0.08)] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setPrivacyOpen(true)}
+                  className="w-full px-4 py-3.5 flex items-center justify-between text-xs font-medium text-[#2b2520] hover:bg-[#faf7f2]/60 transition"
+                >
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#4f6f52]" />
+                    隐私政策与服务说明
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#9e9388]" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteAccountPassword("");
+                    setDeleteAccountError(null);
+                    setDeleteAccountOpen(true);
+                  }}
+                  className="w-full px-4 py-3.5 flex items-center justify-between text-xs font-medium text-[#c24130] hover:bg-[#fdeceb]/40 transition"
+                >
+                  <span className="flex items-center gap-2">
+                    <UserX className="w-4 h-4" />
+                    注销账号并永久删除数据
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#9e9388]" />
+                </button>
+              </section>
+
               {/* Standard Mobile App Logout Button */}
               <button
                 type="button"
                 onClick={() => setLogoutConfirm(true)}
-                className="w-full py-3.5 rounded-2xl bg-white border border-[rgba(120,92,68,0.12)] text-xs font-medium text-[#c24130] hover:bg-[#fdeceb]/50 flex items-center justify-center gap-1.5 transition"
+                className="w-full py-3.5 rounded-2xl bg-white border border-[rgba(120,92,68,0.12)] text-xs font-medium text-[#6f645b] hover:text-[#2b2520] hover:bg-[#faf7f2] flex items-center justify-center gap-1.5 transition"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 退出当前账号
@@ -1547,6 +1684,132 @@ export function FreshKeeperApp({
             </div>
           )}
         </main>
+
+        {/* ==================== BOTTOM 5-SLOT NAV BAR (NATIVE ANDROID APP MODE) ==================== */}
+        {nativeMode && (
+          <nav
+            className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-[rgba(120,92,68,0.1)] px-3 pt-2 z-40"
+            style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
+          >
+            <div className="grid grid-cols-5 items-end">
+              <button
+                type="button"
+                onClick={() => setTab("home")}
+                className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
+                  tab === "home" ? "text-[#c96a3b]" : "text-[#9e9388]"
+                }`}
+              >
+                <Home className="w-5 h-5" />
+                首页
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab("fridge")}
+                className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
+                  tab === "fridge" ? "text-[#c96a3b]" : "text-[#9e9388]"
+                }`}
+              >
+                <Refrigerator className="w-5 h-5" />
+                冰箱
+              </button>
+
+              <div className="flex justify-center -mt-7">
+                <button
+                  type="button"
+                  onClick={() => setScanOpen(true)}
+                  className="w-14 h-14 rounded-full bg-[#c96a3b] hover:bg-[#b2582c] text-white shadow-[0_8px_22px_rgba(201,106,59,0.42)] ring-4 ring-[#faf7f2] flex flex-col items-center justify-center transition active:scale-95"
+                  aria-label="拍小票或食材"
+                >
+                  <Camera className="w-5 h-5" />
+                  <span className="text-[10px] font-medium leading-none mt-0.5">
+                    拍照录
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setTab("recipes")}
+                className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
+                  tab === "recipes" ? "text-[#c96a3b]" : "text-[#9e9388]"
+                }`}
+              >
+                <BookOpen className="w-5 h-5" />
+                菜谱
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTab("me")}
+                className={`flex flex-col items-center gap-1 text-[11px] font-medium transition ${
+                  tab === "me" ? "text-[#c96a3b]" : "text-[#9e9388]"
+                }`}
+              >
+                <User className="w-5 h-5" />
+                我的
+              </button>
+            </div>
+          </nav>
+        )}
+
+        {/* Privacy Policy Modal */}
+        <PrivacyPolicyModal
+          open={privacyOpen}
+          onClose={() => setPrivacyOpen(false)}
+        />
+
+        {/* Delete Account Confirm Modal */}
+        {deleteAccountOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2b2520]/45 p-4">
+            <form
+              onSubmit={handleDeleteAccount}
+              className="animate-modal-rise w-full max-w-xs rounded-3xl bg-white p-5 space-y-3.5 shadow-xl"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold text-[#c24130]">
+                  永久注销账号？
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setDeleteAccountOpen(false)}
+                  className="text-[#9e9388]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-[#6f645b] leading-relaxed">
+                注销后，你的所有食材库存、消耗历史、买菜账本与私房菜谱将被<strong>永久清除且无法恢复</strong>。请输入当前登录密码确认操作：
+              </p>
+              <input
+                type="password"
+                value={deleteAccountPassword}
+                onChange={(e) => setDeleteAccountPassword(e.target.value)}
+                placeholder="输入当前账号密码"
+                className="w-full rounded-xl bg-[#faf7f2] border border-[rgba(120,92,68,0.16)] px-3.5 py-2.5 text-xs text-[#2b2520] focus:bg-white focus:border-[#c24130] focus:outline-none"
+              />
+              {deleteAccountError && (
+                <p className="text-xs text-[#c24130]">{deleteAccountError}</p>
+              )}
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDeleteAccountOpen(false)}
+                  className="flex-1 py-2.5 rounded-full bg-[#faf7f2] text-xs font-medium text-[#6f645b]"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  disabled={deletingAccount}
+                  className="flex-1 py-2.5 rounded-full bg-[#c24130] text-white text-xs font-medium disabled:opacity-50"
+                >
+                  {deletingAccount ? "注销中..." : "确认永久注销"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
 
         {/* Modals */}
         <ReceiptScanModal

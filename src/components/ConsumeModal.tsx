@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, AlertTriangle } from "lucide-react";
 import type { InventoryItemDTO } from "./types";
+import { apiFetch } from "@/lib/api-client";
 
 const REASONS = [
   { code: "COOKING", label: "烹饪取用" },
@@ -54,7 +55,7 @@ export function ConsumeModal({
 
     setSubmitting(true);
     try {
-      const resp = await fetch(`/api/inventory/${item.id}/consume`, {
+      const resp = await apiFetch(`/api/inventory/${item.id}/consume`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

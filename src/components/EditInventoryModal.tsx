@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import type { InventoryItemDTO } from "./types";
+import { apiFetch } from "@/lib/api-client";
 
 interface EditInventoryModalProps {
   item: InventoryItemDTO | null;
@@ -55,7 +56,7 @@ export function EditInventoryModal({
         payload.expiryDate = expiryDate;
       }
 
-      const resp = await fetch(`/api/inventory/${item.id}`, {
+      const resp = await apiFetch(`/api/inventory/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

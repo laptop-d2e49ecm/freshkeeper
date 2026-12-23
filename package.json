@@ -6,6 +6,7 @@
     "dev": "next dev -p 3002",
     "build": "prisma generate && next build",
     "build:cloud": "prisma generate --schema=prisma/schema.postgres.prisma && next build",
+    "build:mobile": "node scripts/build-mobile.mjs",
     "start": "next start -p 3002",
     "start:cloud": "next start -H 0.0.0.0",
     "typecheck": "tsc --noEmit",
@@ -14,6 +15,8 @@
     "db:generate": "prisma generate"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
     "@prisma/client": "^6.19.3",
     "lucide-react": "^0.511.0",
     "next": "^15.3.2",
@@ -22,6 +25,7 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@tailwindcss/postcss": "^4.1.7",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.4",

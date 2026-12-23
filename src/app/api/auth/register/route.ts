@@ -8,8 +8,8 @@ export async function POST(request: Request) {
   try {
     const body = await parseJsonBody(request);
     const user = await registerUser(body);
-    await setSessionCookie(user.id);
-    return NextResponse.json({ user }, { status: 201 });
+    const token = await setSessionCookie(user.id);
+    return NextResponse.json({ user, token }, { status: 201 });
   } catch (err) {
     return toErrorResponse(err);
   }

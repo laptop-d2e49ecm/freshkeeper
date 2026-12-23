@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { PrismaClient } from "@prisma/client";
 import { prisma } from "./prisma";
 import { AppError } from "./errors";
@@ -115,7 +115,7 @@ export function verifySessionToken(token: string): SessionPayload | null {
   }
 }
 
-export async function setSessionCookie(userId: string): Promise<void> {
+export async function setSessionCookie(userId: string): Promise<string> {
   const token = signSessionToken(userId);
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
@@ -125,6 +125,7 @@ export async function setSessionCookie(userId: string): Promise<void> {
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   });
+  return token;
 }
 
 export async function clearSessionCookie(): Promise<void> {
@@ -146,8 +147,23 @@ export interface AuthUser {
 export async function getCurrentUser(
   db: PrismaClient = prisma
 ): Promise<AuthUser | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  let token: string | undefined;
+
+  try {
+    const headerStore = await headers();
+    const authHeader = headerStore.get("authorization");
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.slice(7).trim();
+    }
+  } catch {
+    // 非请求上下文或无 headers 时回退 cookie
+  }
+
+  if (!token) {
+    const cookieStore = await cookies();
+    token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  }
+
   if (!token) return null;
 
   const payload = verifySessionToken(token);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Link2, Sparkles, Camera, Clock } from "lucide-react";
+import { apiFetch } from "@/lib/api-client";
 
 function compressImageFile(file: File, maxDim = 960): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -74,7 +75,7 @@ export function ImportRecipeModal({
       const compressed = await compressImageFile(file, 960);
       setCoverImage(compressed);
 
-      const resp = await fetch("/api/vision/recipe", {
+      const resp = await apiFetch("/api/vision/recipe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image: compressed }),
@@ -100,7 +101,7 @@ export function ImportRecipeModal({
       let cleanUrl = "";
       let platform: "DOUYIN" | "XIAOHONGSHU" | "OTHER" = "OTHER";
       if (optionalLink.trim()) {
-        const parseResp = await fetch("/api/saved-recipes/parse", {
+        const parseResp = await apiFetch("/api/saved-recipes/parse", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: optionalLink.trim() }),
@@ -112,7 +113,7 @@ export function ImportRecipeModal({
         }
       }
 
-      const resp = await fetch("/api/saved-recipes", {
+      const resp = await apiFetch("/api/saved-recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -153,7 +154,7 @@ export function ImportRecipeModal({
 
     setSubmitting(true);
     try {
-      const parseResp = await fetch("/api/saved-recipes/parse", {
+      const parseResp = await apiFetch("/api/saved-recipes/parse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: shareText.trim() }),
@@ -173,7 +174,7 @@ export function ImportRecipeModal({
           ? "小红书收藏菜谱"
           : "收藏的菜谱");
 
-      const saveResp = await fetch("/api/saved-recipes", {
+      const saveResp = await apiFetch("/api/saved-recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

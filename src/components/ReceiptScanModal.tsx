@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { X, Camera, Sparkles, Check, Trash2, PencilLine } from "lucide-react";
+import { apiFetch } from "@/lib/api-client";
 
 interface DraftItem {
   id: string;
@@ -70,7 +71,7 @@ export function ReceiptScanModal({
       const compressed = await compressImageFile(file, 1280);
       setPreview(compressed);
 
-      const resp = await fetch("/api/vision/receipt", {
+      const resp = await apiFetch("/api/vision/receipt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image: compressed }),
@@ -147,7 +148,7 @@ export function ReceiptScanModal({
         confirmCalculatedExpiry: confirmExpiry,
       }));
 
-      const resp = await fetch("/api/inventory/batch", {
+      const resp = await apiFetch("/api/inventory/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: payload }),
