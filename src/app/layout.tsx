@@ -20,7 +20,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#F4F8F6",
+  viewportFit: "cover",
+  themeColor: "#FAF7F2",
 };
 
 export default function RootLayout({
@@ -32,7 +33,7 @@ export default function RootLayout({
     <html lang="zh-CN" suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className="min-h-screen kitchen-wall selection:bg-[#194e41] selection:text-white"
+        className="min-h-screen kitchen-wall selection:bg-[#C96A3B] selection:text-white"
       >
         {children}
       </body>

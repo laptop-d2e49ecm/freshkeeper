@@ -47,6 +47,7 @@ import { ReceiptScanModal } from "./ReceiptScanModal";
 import { PrivacyPolicyModal } from "./PrivacyPolicyModal";
 import { extractDishTitle, pickDishVisual } from "@/lib/recipe/dish-visuals";
 import { apiFetch, clearAuthToken, isNativeApp } from "@/lib/api-client";
+import { initNativeChrome, registerAndroidBackHandler } from "@/lib/native-bridge";
 
 type ActiveTab = "home" | "fridge" | "recipes" | "me";
 
@@ -227,6 +228,7 @@ export function FreshKeeperApp({
 
   useEffect(() => {
     setNativeMode(isNativeApp());
+    initNativeChrome();
     setIsOffline(typeof navigator !== "undefined" ? !navigator.onLine : false);
     const onOffline = () => setIsOffline(true);
     const onOnline = () => setIsOffline(false);
@@ -268,6 +270,67 @@ export function FreshKeeperApp({
       setToast((prev) => (prev === msg ? null : prev));
     }, 2800);
   }, []);
+
+  useEffect(() => {
+    return registerAndroidBackHandler(
+      () => {
+        if (deleteAccountOpen) {
+          setDeleteAccountOpen(false);
+          return true;
+        }
+        if (privacyOpen) {
+          setPrivacyOpen(false);
+          return true;
+        }
+        if (logoutConfirm) {
+          setLogoutConfirm(false);
+          return true;
+        }
+        if (deleteTarget) {
+          setDeleteTarget(null);
+          return true;
+        }
+        if (editTarget) {
+          setEditTarget(null);
+          return true;
+        }
+        if (consumeTarget) {
+          setConsumeTarget(null);
+          return true;
+        }
+        if (importRecipeOpen) {
+          setImportRecipeOpen(false);
+          return true;
+        }
+        if (scanOpen) {
+          setScanOpen(false);
+          return true;
+        }
+        if (addOpen) {
+          setAddOpen(false);
+          return true;
+        }
+        if (tab !== "home") {
+          setTab("home");
+          return true;
+        }
+        return false;
+      },
+      () => showToast("再按一次返回键退出鲜食管家")
+    );
+  }, [
+    deleteAccountOpen,
+    privacyOpen,
+    logoutConfirm,
+    deleteTarget,
+    editTarget,
+    consumeTarget,
+    importRecipeOpen,
+    scanOpen,
+    addOpen,
+    tab,
+    showToast,
+  ]);
 
   const loadCoreData = useCallback(async () => {
     if (!user) return;
@@ -529,7 +592,10 @@ export function FreshKeeperApp({
   return (
     <div className="min-h-screen bg-[#f2ece3] flex justify-center">
       {/* Mobile-First App Shell */}
-      <div className="w-full max-w-[440px] min-h-screen bg-[#faf7f2] relative flex flex-col shadow-[0_0_50px_rgba(74,53,37,0.06)]">
+      <div
+        className="w-full max-w-[440px] min-h-screen bg-[#faf7f2] relative flex flex-col shadow-[0_0_50px_rgba(74,53,37,0.06)]"
+        style={{ paddingTop: "env(safe-area-inset-top)" }}
+      >
         {/* Toast */}
         {toast && (
           <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#2b2520] text-[#faf7f2] text-xs font-medium shadow-lg flex items-center gap-1.5">

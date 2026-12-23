@@ -60,7 +60,10 @@ export function AuthGate({ onSuccess }: AuthGateProps) {
   return (
     <div className="min-h-screen bg-[#f2ece3] flex justify-center">
       {/* 与登录后完全统一的 440px 手机优先竖屏壳 */}
-      <div className="w-full max-w-[440px] min-h-screen bg-[#faf7f2] px-6 py-10 flex flex-col justify-between shadow-[0_0_50px_rgba(74,53,37,0.06)]">
+      <div
+        className="w-full max-w-[440px] min-h-screen bg-[#faf7f2] px-6 pb-10 flex flex-col justify-between shadow-[0_0_50px_rgba(74,53,37,0.06)]"
+        style={{ paddingTop: "max(40px, env(safe-area-inset-top))" }}
+      >
         <div className="space-y-7 animate-card-enter">
           {/* 顶部品牌 */}
           <header className="flex items-baseline justify-between">
